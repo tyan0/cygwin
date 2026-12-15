@@ -1422,7 +1422,7 @@ fhandler_pty_slave::reset_switch_to_nat_pipe (void)
 		   Therefore, never close pseudo console here. */
 		return;
 	      bool need_restore_handles = get_ttyp ()->pcon_activated;
-	      WaitForSingleObject (pipe_sw_mutex, INFINITE);
+	      WaitForSingleObject (pipe_sw_mutex, mutex_timeout);
 	      if (get_ttyp ()->pcon_activated)
 		close_pseudoconsole (get_ttyp ());
 	      else
@@ -4947,7 +4947,7 @@ fhandler_pty_slave::setup_for_non_cygwin_app (bool nopcon,
 					      const WCHAR *envblock,
 					      bool stdin_is_ptys)
 {
-  WaitForSingleObject (pipe_sw_mutex, INFINITE);
+  WaitForSingleObject (pipe_sw_mutex, mutex_timeout);
   if (disable_pcon || !term_has_pcon_cap (envblock))
     nopcon = true;
   /* Setting switch_to_nat_pipe is necessary even if pseudo console
@@ -4988,7 +4988,7 @@ fhandler_pty_slave::cleanup_for_non_cygwin_app (handle_set_t *p, tty *ttyp,
 						DWORD force_switch_to)
 {
   ttyp->wait_fwd ();
-  WaitForSingleObject (p->pipe_sw_mutex, INFINITE);
+  WaitForSingleObject (p->pipe_sw_mutex, mutex_timeout);
   WaitForSingleObject (p->input_mutex, mutex_timeout);
   if (nat_pipe_owner_self (ttyp->nat_pipe_owner_pid))
     {
@@ -5026,7 +5026,7 @@ fhandler_pty_slave::setpgid_aux (pid_t pid)
 {
   reset_switch_to_nat_pipe ();
 
-  WaitForSingleObject (pipe_sw_mutex, INFINITE);
+  WaitForSingleObject (pipe_sw_mutex, mutex_timeout);
   WaitForSingleObject (input_mutex, mutex_timeout);
   bool was_nat_fg = get_ttyp ()->nat_fg (tc ()->pgid);
   bool nat_fg = get_ttyp ()->nat_fg (pid);
@@ -5085,7 +5085,7 @@ fhandler_pty_slave::release_ownership_of_nat_pipe (tty *ttyp,
       && nat_pipe_owner_self (ttyp->nat_pipe_owner_pid))
     {
       fhandler_pty_master *ptym = (fhandler_pty_master *) fh;
-      WaitForSingleObject (ptym->pipe_sw_mutex, INFINITE);
+      WaitForSingleObject (ptym->pipe_sw_mutex, mutex_timeout);
       if (ttyp->pcon_activated)
 	/* Do not acquire/release_attach_mutex() here because
 	   it has done in fhandler_termios::process_sigs(). */
