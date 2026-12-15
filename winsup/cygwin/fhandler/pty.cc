@@ -1034,10 +1034,11 @@ fhandler_pty_slave::open (int flags, mode_t)
       errmsg = "open pipe switch mutex failed, %E";
       goto err;
     }
-  if (!(attach_mutex
-	= get_ttyp ()->open_mutex (ATTACH_MUTEX, MAXIMUM_ALLOWED)))
+  if (!attach_mutex)
+    attach_mutex = CreateMutex (&sec_none_nih, FALSE, NULL);
+  if (!attach_mutex)
     {
-      errmsg = "open attach mutex failed, %E";
+      errmsg = "create attach mutex failed, %E";
       goto err;
     }
   shared_name (buf, INPUT_AVAILABLE_EVENT, get_minor ());
@@ -3141,7 +3142,8 @@ fhandler_pty_slave::fixup_after_fork (HANDLE parent)
   create_invisible_console ();
   /* attach_mutex is initialized not only in the fork() case, but also in
      the exec() case, since fixup_after_exec() calls fixup_after_fork(). */
-  attach_mutex = get_ttyp ()->open_mutex (ATTACH_MUTEX, MAXIMUM_ALLOWED);
+  if (!attach_mutex)
+    attach_mutex = CreateMutex (&sec_none_nih, FALSE, NULL);
 
   // fork_fixup (parent, inuse, "inuse");
   // fhandler_pty_common::fixup_after_fork (parent);
@@ -3816,8 +3818,9 @@ fhandler_pty_master::setup ()
   if (!(pipe_sw_mutex = CreateMutex (&sa, FALSE, buf)))
     goto err;
 
-  errstr = shared_name (buf, ATTACH_MUTEX, unit);
-  if (!(attach_mutex = CreateMutex (&sa, FALSE, buf)))
+  if (!attach_mutex)
+    attach_mutex = CreateMutex (&sec_none_nih, FALSE, NULL);
+  if (!attach_mutex)
     goto err;
 
   /* Create master control pipe which allows the master to duplicate
